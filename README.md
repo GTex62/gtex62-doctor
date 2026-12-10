@@ -66,8 +66,9 @@ Doctor").
 - Conky with Lua and Cairo support, for example `conky-all`
 - `bash`, `jq`, `python3` (3.11 or newer recommended; `jq` and `python3` are
   checked at launch), `lua`
-- The fonts `GTex62 OSA` and `Eurostile LT Std` from
-  `gtex62-shared-assets` (core's `scripts/install-fonts.sh` installs them)
+- The font `GTex62 OSA` from `gtex62-shared-assets` (core's
+  `scripts/install-fonts.sh` installs it). Titles use `Eurostile LT Std`, a
+  commercial font that is not included; without it another font is substituted
 - `feh`, only if you want the launcher to apply shared wallpapers
 
 Repositories expected side by side:
