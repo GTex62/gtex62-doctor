@@ -1576,16 +1576,27 @@ The field name and its `last_ok` timestamp come straight from `note`
    network or the source, and there is nothing to fix on this machine.
 
    `204` on the METAR call is the source answering with no report inside the last hour: its
-   METAR feed has stalled. (The TAF call is separate and can stay `200`.) Check whether it
-   is the whole feed or only your station:
+   METAR feed has stalled or is catching up. (The TAF call is separate and can stay `200`.)
+   Check whether it is the whole feed or only your station:
 
    ```bash
    curl -sS 'https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&hours=6' | head -1
    ```
 
    A report hours old at KORD too (the group after the station is day and time, UTC) means
-   a feed-wide stall. There is nothing to fix on this machine, and unlike a `5xx` it does
-   not clear in a poll or two.
+   a feed-wide stall. AWC's own status data shows it as hours far below the usual
+   9,300–9,700 METARs per hour, and any announcement under `topnews`:
+
+   ```bash
+   curl -sS https://aviationweather.gov/api/info/status | jq -r '.latestMetar, (.topnews|length|"topnews items: \(.)"), (.metarByHour | sort_by(.[0])[] | "\(.[0])  \(.[1])")'
+   ```
+
+   There is nothing to fix on this machine, and unlike a `5xx` it does not clear in a poll
+   or two.
+
+   When the feed is coming back, a `204` can also just mean the latest report is a little
+   over an hour old (it posted late and aged out of the one-hour window): the same URL with
+   `hours=2` shows it. The next report that posts on time is fetched by the next poll.
 
    If both return `200` and the log's last line is a `5xx` or a DNS error, the failure was
    transient. The provider retries on its next poll (600s by default), so the row clears by
@@ -1601,7 +1612,8 @@ The field name and its `last_ok` timestamp come straight from `note`
 > **NOTE:** Both failing still degrades rather than errors, as long as some cache exists to
 > keep serving.
 >
-> **NOTE:** A stalled METAR feed (step 2 returns `204`) can last hours. The row stays
+> **NOTE:** A stalled METAR feed (step 2 returns `204`) can last hours (the Dec 16, 2026
+> worldwide gap ran about four, with no announcement). The row stays
 > `DEGRADED` with `metar.state:"error"` and a growing `age_seconds` until the source resumes,
 > and the cached METAR keeps being served. Step 3 cannot clear it while curl still returns
 > `204`: wait, then recheck step 2.
@@ -1671,16 +1683,27 @@ nothing to serve.
    network or the source, and there is nothing to fix on this machine.
 
    `204` on the METAR call is the source answering with no report inside the last hour: its
-   METAR feed has stalled. (The TAF call is separate and can stay `200`.) Check whether it
-   is the whole feed or only your station:
+   METAR feed has stalled or is catching up. (The TAF call is separate and can stay `200`.)
+   Check whether it is the whole feed or only your station:
 
    ```bash
    curl -sS 'https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&hours=6' | head -1
    ```
 
    A report hours old at KORD too (the group after the station is day and time, UTC) means
-   a feed-wide stall. There is nothing to fix on this machine, and unlike a `5xx` it does
-   not clear in a poll or two.
+   a feed-wide stall. AWC's own status data shows it as hours far below the usual
+   9,300–9,700 METARs per hour, and any announcement under `topnews`:
+
+   ```bash
+   curl -sS https://aviationweather.gov/api/info/status | jq -r '.latestMetar, (.topnews|length|"topnews items: \(.)"), (.metarByHour | sort_by(.[0])[] | "\(.[0])  \(.[1])")'
+   ```
+
+   There is nothing to fix on this machine, and unlike a `5xx` it does not clear in a poll
+   or two.
+
+   When the feed is coming back, a `204` can also just mean the latest report is a little
+   over an hour old (it posted late and aged out of the one-hour window): the same URL with
+   `hours=2` shows it. The next report that posts on time is fetched by the next poll.
 
    If both return `200` and the log's last line is a `5xx` or a DNS error, the failure was
    transient. The provider retries on its next poll (600s by default), so the row clears by
