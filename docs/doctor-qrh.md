@@ -1551,11 +1551,17 @@ The field name and its `last_ok` timestamp come straight from `note`
    `(6)` is DNS and `(28)` is a timeout: the network. `(22) ... 5xx` is aviationweather.gov
    itself having a bad moment, which usually passes by itself.
 
+   `empty response` means aviationweather.gov answered but had no report to send (HTTP 204:
+   nothing newer than the window the provider asks for). That is the source, not the
+   network: see step 2.
+
    The timestamps are UTC (the trailing `Z`): convert to local time before comparing with
    when the row changed.
 
    The log is never trimmed, so check `ls -l` on `fetch.log` first: if it was last written
-   long ago, the error is history, not the current fault.
+   long ago, the error is history, not the current fault. A quiet log does not prove the
+   fetch is healthy, though: before 2026-12-16 an empty answer from the source logged
+   nothing, so on an older provider go to step 2.
 
 2. Ask aviationweather.gov the same question the provider asks, and print only the HTTP
    status. The station comes from `[aviation] metar` in `~/.config/gtex62-core/site.toml`.
@@ -1568,6 +1574,18 @@ The field name and its `last_ok` timestamp come straight from `note`
 
    `200` on both means the source is up now. Anything else, or a curl error, is the
    network or the source, and there is nothing to fix on this machine.
+
+   `204` on the METAR call is the source answering with no report inside the last hour: its
+   METAR feed has stalled. (The TAF call is separate and can stay `200`.) Check whether it
+   is the whole feed or only your station:
+
+   ```bash
+   curl -sS 'https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&hours=6' | head -1
+   ```
+
+   A report hours old at KORD too (the group after the station is day and time, UTC) means
+   a feed-wide stall. There is nothing to fix on this machine, and unlike a `5xx` it does
+   not clear in a poll or two.
 
    If both return `200` and the log's last line is a `5xx` or a DNS error, the failure was
    transient. The provider retries on its next poll (600s by default), so the row clears by
@@ -1582,6 +1600,11 @@ The field name and its `last_ok` timestamp come straight from `note`
 
 > **NOTE:** Both failing still degrades rather than errors, as long as some cache exists to
 > keep serving.
+>
+> **NOTE:** A stalled METAR feed (step 2 returns `204`) can last hours. The row stays
+> `DEGRADED` with `metar.state:"error"` and a growing `age_seconds` until the source resumes,
+> and the cached METAR keeps being served. Step 3 cannot clear it while curl still returns
+> `204`: wait, then recheck step 2.
 
 [End of Procedure]
 
@@ -1615,11 +1638,17 @@ nothing to serve.
    `(6)` is DNS and `(28)` is a timeout: the network. `(22) ... 5xx` is aviationweather.gov
    itself having a bad moment, which usually passes by itself.
 
+   `empty response` means aviationweather.gov answered but had no report to send (HTTP 204:
+   nothing newer than the window the provider asks for). That is the source, not the
+   network: see step 2.
+
    The timestamps are UTC (the trailing `Z`): convert to local time before comparing with
    when the row changed.
 
    The log is never trimmed, so check `ls -l` on `fetch.log` first: if it was last written
-   long ago, the error is history, not the current fault.
+   long ago, the error is history, not the current fault. A quiet log does not prove the
+   fetch is healthy, though: before 2026-12-16 an empty answer from the source logged
+   nothing, so on an older provider go to step 2.
 
 2. Ask aviationweather.gov the same question the provider asks, and print only the HTTP
    status. The station comes from `[aviation] metar` in `~/.config/gtex62-core/site.toml`.
@@ -1632,6 +1661,18 @@ nothing to serve.
 
    `200` on both means the source is up now. Anything else, or a curl error, is the
    network or the source, and there is nothing to fix on this machine.
+
+   `204` on the METAR call is the source answering with no report inside the last hour: its
+   METAR feed has stalled. (The TAF call is separate and can stay `200`.) Check whether it
+   is the whole feed or only your station:
+
+   ```bash
+   curl -sS 'https://aviationweather.gov/api/data/metar?ids=KORD&format=raw&hours=6' | head -1
+   ```
+
+   A report hours old at KORD too (the group after the station is day and time, UTC) means
+   a feed-wide stall. There is nothing to fix on this machine, and unlike a `5xx` it does
+   not clear in a poll or two.
 
    If both return `200` and the log's last line is a `5xx` or a DNS error, the failure was
    transient. The provider retries on its next poll (600s by default), so the row clears by
