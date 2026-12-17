@@ -78,6 +78,14 @@ The Procedure Index at the end is purely alphabetical — a lookup tool, not a s
 (MODEM's three `DEGRADED` reasons can all fire together). Run every procedure whose
 `note` prefix appears.
 
+**A condition just appeared? Wait 5 minutes, then look again.** Providers refresh every few
+seconds to every 15 minutes, and most conditions are a failed poll, a restart or an upstream
+hiccup that clears on the next cycle, often before you reach this page. Run a procedure only if
+the condition is still there after that. A domain that refreshes less often than every 5 minutes
+needs one full refresh interval instead (AVIATION 10 minutes, AIR 15; the TTL table under
+GENERIC has each). The conditions worth a procedure are the ones that persist: an upstream
+METAR gap that ran for hours (Dec 16, 2026) would have survived the wait.
+
 **Just booted? Wait before running anything.** After a cold start, Doctor, SitRep and OSA all
 fetch at once, and some providers fail their first try because the network, the VPN or DNS is
 not up yet. A few WARN rows and DCM entries (AVIATION, WEATHER, VPN and NETWORK are typical)
