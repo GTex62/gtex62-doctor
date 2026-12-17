@@ -1605,6 +1605,14 @@ The field name and its `last_ok` timestamp come straight from `note`
 > `DEGRADED` with `metar.state:"error"` and a growing `age_seconds` until the source resumes,
 > and the cached METAR keeps being served. Step 3 cannot clear it while curl still returns
 > `204`: wait, then recheck step 2.
+>
+> **NOTE:** OSA's WXR panel shows the same fault on screen, judging age from the time inside each
+> report. The METAR time on the `AVT //` line reverses at 90 minutes (the TAF's, at 7 hours) and
+> `DATA //` reads `STALE`. Past 3 hours the METAR box reads `<ICAO> METAR EXPIRED // LAST hh:mmZ`
+> and the Weather Station Model shows dashes (the TAF box expires at 12 hours). These are this
+> procedure's symptom, not a second fault: the steps above still apply, and the panel recovers on
+> its own once a current report arrives. A reversed `--:--Z` means a report is present but its
+> time could not be read: look at `metar_raw.txt` / `taf_raw.txt` in the cache.
 
 [End of Procedure]
 
